@@ -160,29 +160,24 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                     val jsonStr = fetchJsonFromUrl(apiUrl)
                     val rootJson = JSONObject(jsonStr)
 
-
-
                     for ((id, coinId) in widgetCoinMap) {
-
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
 
+                        val options = appWidgetManager.getAppWidgetOptions(id)
+                        val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 60)
+                        val dynamicTextSizeSp = (minWidthDp * 0.20f).coerceIn(11f, 32f)
+                        views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
+
                         val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
-
                             action = "ACTION_REFRESH_WIDGET"
-
                         }
-
                         val pendingIntent = PendingIntent.getBroadcast(
-
                             context, id, refreshIntent,
-
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-
                         )
-
                         views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
-                        if (rootJson.has(coinId)) {
+                        if (rootJson.has(coinId) && rootJson.getJSONObject(coinId).has(currency)) {
                             val price = rootJson.getJSONObject(coinId).getDouble(currency)
                             views.setTextViewText(R.id.widget_price, formatCompactPrice(price, currency))
                         } else {
@@ -190,60 +185,37 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                         }
 
                         val cachedIcon = File(context.cacheDir, "icon_$id.png")
-
                         if (cachedIcon.exists()) {
-
                             val bmp = BitmapFactory.decodeFile(cachedIcon.absolutePath)
-
                             if (bmp != null) views.setImageViewBitmap(R.id.widget_coin_icon, bmp)
-
                         } else {
-
                             val imageUrl = prefs.getString("coin_image_$id", "") ?: ""
-
                             if (imageUrl.isNotEmpty()) {
-
                                 val rawBitmap = downloadBitmap(imageUrl)
-
                                 if (rawBitmap != null) {
-
                                     val circleBmp = getCircularBitmap(rawBitmap)
-
                                     FileOutputStream(cachedIcon).use { out ->
-
                                         circleBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-
                                     }
-
                                     views.setImageViewBitmap(R.id.widget_coin_icon, circleBmp)
-
                                 }
-
                             }
-
                         }
 
                         appWidgetManager.updateAppWidget(id, views)
-
                     }
-
                 } catch (e: Exception) {
-
                     for (id in appWidgetIds) {
-
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-
-                        views.setTextViewText(R.id.widget_price, "Fehler")
-
+                        val msg = e.message ?: "Err"
+                        views.setTextViewText(R.id.widget_price, msg.take(12))
                         appWidgetManager.updateAppWidget(id, views)
-
                     }
-
                 }
-
             }
-
         }
+
+
 
         private fun fetchJsonFromUrl(urlString: String): String {
 
