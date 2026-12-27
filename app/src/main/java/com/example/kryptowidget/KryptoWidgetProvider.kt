@@ -6,7 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
+import android.graphics.*
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +25,16 @@ class KryptoWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        val prefs = context.getSharedPreferences("KryptoPrefs", Context.MODE_PRIVATE).edit()
+        for (id in appWidgetIds) {
+            prefs.remove("coin_id_$id")
+            prefs.remove("coin_name_$id")
+            prefs.remove("coin_symbol_$id")
+        }
+        prefs.apply()
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == "ACTION_REFRESH_WIDGET") {
@@ -37,20 +47,17 @@ class KryptoWidgetProvider : AppWidgetProvider() {
     companion object {
         fun updateWidgetData(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             val prefs = context.getSharedPreferences("KryptoPrefs", Context.MODE_PRIVATE)
-            val coinId = prefs.getString("coin_id", "bitcoin") ?: "bitcoin"
-            val coinSymbol = prefs.getString("coin_symbol", "BTC") ?: "BTC"
-            val coinName = prefs.getString("coin_name", "Bitcoin") ?: "Bitcoin"
+            // Jeder Widget-Instanz ihre eigene ID zuordnen
+            val coinId = prefs.getString("coin_id_$appWidgetId", "bitcoin") ?: "bitcoin"
 
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
-            views.setTextViewText(R.id.widget_ticker, coinSymbol.uppercase())
-            views.setTextViewText(R.id.widget_name, coinName)
 
-            // Tippen auf das Widget aktualisiert den Kurs sofort
+            // Tippen auf das Widget aktualisiert die Kurse
             val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
                 action = "ACTION_REFRESH_WIDGET"
             }
             val pendingIntent = PendingIntent.getBroadcast(
-                context, 0, refreshIntent,
+                context, appWidgetId, refreshIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
@@ -68,13 +75,12 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                         .getDouble("eur")
                     val imageUrl = json.getJSONObject("image").getString("large")
 
-                    val formattedPrice = formatPrice(price)
-                    views.setTextViewText(R.id.widget_price, formattedPrice)
+                    views.setTextViewText(R.id.widget_price, formatCompactPrice(price))
 
                     val imgStream = URL(imageUrl).openStream()
-                    val bitmap = BitmapFactory.decodeStream(imgStream)
-                    if (bitmap != null) {
-                        views.setImageViewBitmap(R.id.widget_coin_icon, bitmap)
+                    val rawBitmap = BitmapFactory.decodeStream(imgStream)
+                    if (rawBitmap != null) {
+                        views.setImageViewBitmap(R.id.widget_coin_icon, getCircularBitmap(rawBitmap))
                     }
 
                     appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -85,24 +91,44 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun formatPrice(price: Double): String {
+        // Schneidet jedes Coin-Bild sauber kreisrund zu
+        private fun getCircularBitmap(bitmap: Bitmap): Bitmap {
+            val size = minOf(bitmap.width, bitmap.height)
+            val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(output)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val rect = Rect(0, 0, size, size)
+
+            canvas.drawARGB(0, 0, 0, 0)
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+            canvas.drawBitmap(bitmap, rect, rect, paint)
+            return output
+        }
+
+        // Kompakte Preisdarstellung, damit der Wert gut auf das 1x1-Icon passt
+        private fun formatCompactPrice(price: Double): String {
             val nf = NumberFormat.getCurrencyInstance(Locale.GERMANY)
             return when {
-                price >= 1000 -> {
-                    nf.maximumFractionDigits = 2
+                price >= 10000 -> {
+                    nf.maximumFractionDigits = 0
+                    nf.format(price)
+                }
+                price >= 100 -> {
+                    nf.maximumFractionDigits = 1
                     nf.format(price)
                 }
                 price >= 1 -> {
                     nf.minimumFractionDigits = 2
+                    nf.maximumFractionDigits = 2
+                    nf.format(price)
+                }
+                price >= 0.001 -> {
+                    nf.minimumFractionDigits = 3
                     nf.maximumFractionDigits = 4
                     nf.format(price)
                 }
-                price >= 0.0001 -> {
-                    nf.minimumFractionDigits = 4
-                    nf.maximumFractionDigits = 6
-                    nf.format(price)
-                }
-                else -> String.format(Locale.GERMANY, "%.10f €", price).trimEnd('0').trimEnd(',')
+                else -> String.format(Locale.GERMANY, "%.6f €", price)
             }
         }
     }
