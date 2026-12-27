@@ -14,6 +14,8 @@ import android.content.Intent
 
 import android.graphics.*
 
+import android.util.TypedValue
+
 import android.widget.RemoteViews
 
 import kotlinx.coroutines.CoroutineScope
@@ -109,6 +111,11 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                 widgetCoinMap[id] = coinId
 
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
+
+                val options = appWidgetManager.getAppWidgetOptions(id)
+                        val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 60)
+                        val dynamicTextSizeSp = (minWidthDp * 0.20f).coerceIn(11f, 32f)
+                        views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
 
                 val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
 
