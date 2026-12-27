@@ -19,9 +19,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Android SDK einrichten
-        uses: android-actions/setup-android@v3
-
       - name: Gradle Wrapper generieren (falls nicht im Repo vorhanden)
         run: |
           if [ ! -f ./gradlew ]; then
