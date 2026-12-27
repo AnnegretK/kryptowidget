@@ -36,7 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
 
-        // Hier deine Basis-URL eintragen (ohne Schrägstrich am Ende, z.B. https://.../api/v3)
+        // Hier wieder deine URL eintragen (egal ob mit oder ohne /simple/price am Ende)
 
         private const val COINGECKOAPIURL = "https://api.coingecko.com/api/v3/simple/price"
 
@@ -126,7 +126,9 @@ class MainActivity : AppCompatActivity() {
 
                     val encoded = URLEncoder.encode(query, "UTF-8")
 
-                    val apiUrl = "$COINGECKOAPIURL/search?query=$encoded"
+                    val baseUrl = COINGECKOAPIURL.substringBefore("/simple").trimEnd('/')
+
+                    val apiUrl = "$baseUrl/search?query=$encoded"
 
                     val jsonStr = fetchJsonFromUrl(apiUrl)
 

@@ -86,7 +86,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
     companion object {
 
-        // Hier deine Basis-URL eintragen (ohne Schrägstrich am Ende, z.B. https://.../api/v3)
+        // Hier wieder deine URL eintragen (egal ob mit oder ohne /simple/price am Ende)
 
         private const val COINGECKOAPIURL = "https://api.coingecko.com/api/v3/simple/price"
 
@@ -136,6 +136,8 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
             }
 
+            // Sammelt alle ausgewählten Coins für eine einzige API-Anfrage
+
             val uniqueIds = widgetCoinMap.values.distinct().joinToString(",")
 
             CoroutineScope(Dispatchers.IO).launch {
@@ -144,7 +146,9 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
                     val encodedIds = URLEncoder.encode(uniqueIds, "UTF-8")
 
-                    val apiUrl = "$COINGECKOAPIURL/simple/price?ids=$encodedIds&vs_currencies=eur"
+                    val baseUrl = COINGECKOAPIURL.substringBefore("/simple").trimEnd('/')
+
+                    val apiUrl = "$baseUrl/simple/price?ids=$encodedIds&vs_currencies=eur"
 
                     val jsonStr = fetchJsonFromUrl(apiUrl)
 
