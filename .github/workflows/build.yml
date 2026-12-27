@@ -1,0 +1,40 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: JDK 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle Wrapper generieren (falls nicht im Repo vorhanden)
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+
+      - name: Debug APK kompilieren
+        run: ./gradlew assembleDebug
+
+      - name: Fertige APK als Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: KryptoWidget-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+
