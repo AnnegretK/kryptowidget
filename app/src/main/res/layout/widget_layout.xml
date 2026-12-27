@@ -3,7 +3,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="2dp">
+    android:padding="12dp">
 
     <!-- Das runde Coin-Logo füllt das Widget aus -->
     <ImageView
@@ -17,21 +17,25 @@
     <!-- Preis direkt mittig auf dem Logo mit starkem Schatten für Lesbarkeit -->
     <TextView
         android:id="@+id/widget_price"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:layout_centerInParent="true"
-        android:background="#80000000"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
+        android:background="@android:color/transparent"
+        android:gravity="center"
+        android:padding="6dp"
         android:text="..."
         android:textColor="#FFFFFF"
-        android:textSize="13sp"
         android:textStyle="bold"
         android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeMaxTextSize="36sp"
+        android:autoSizeStepGranularity="1sp"
         android:shadowColor="#000000"
-        android:shadowDx="1"
-        android:shadowDy="1"
-        android:shadowRadius="4" />
+        android:shadowDx="2"
+        android:shadowDy="2"
+        android:shadowRadius="6" />
+
 
 </RelativeLayout>
 

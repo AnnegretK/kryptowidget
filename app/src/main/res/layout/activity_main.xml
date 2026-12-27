@@ -23,6 +23,29 @@
         android:textColor="#38BDF8"
         android:textSize="14sp" />
 
+ <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Währung: "
+            android:textColor="#F8FAFC"
+            android:textSize="15sp" />
+
+        <Spinner
+            android:id="@+id/currency_spinner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="#1E293B"
+            android:padding="10dp" />
+    </LinearLayout>
+
     <EditText
         android:id="@+id/search_input"
         android:layout_width="match_parent"

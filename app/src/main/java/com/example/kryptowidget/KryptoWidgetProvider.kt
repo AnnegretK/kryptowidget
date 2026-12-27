@@ -40,10 +40,14 @@ import java.util.Locale
 
 class KryptoWidgetProvider : AppWidgetProvider() {
 
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-
-        updateAllWidgets(context, appWidgetManager, appWidgetIds)
-
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle?
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateAllWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -138,21 +142,18 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
             // Sammelt alle ausgewählten Coins für eine einzige API-Anfrage
 
+            val currency = prefs.getString("selected_currency", "eur") ?: "eur"
             val uniqueIds = widgetCoinMap.values.distinct().joinToString(",")
 
             CoroutineScope(Dispatchers.IO).launch {
-
                 try {
-
                     val encodedIds = URLEncoder.encode(uniqueIds, "UTF-8")
-
                     val baseUrl = COINGECKOAPIURL.substringBefore("/simple").trimEnd('/')
-
-                    val apiUrl = "$baseUrl/simple/price?ids=$encodedIds&vs_currencies=eur"
-
+                    val apiUrl = "$baseUrl/simple/price?ids=$encodedIds&vs_currencies=$currency"
                     val jsonStr = fetchJsonFromUrl(apiUrl)
-
                     val rootJson = JSONObject(jsonStr)
+
+
 
                     for ((id, coinId) in widgetCoinMap) {
 
@@ -175,15 +176,10 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                         views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
                         if (rootJson.has(coinId)) {
-
-                            val price = rootJson.getJSONObject(coinId).getDouble("eur")
-
-                            views.setTextViewText(R.id.widget_price, formatCompactPrice(price))
-
+                            val price = rootJson.getJSONObject(coinId).getDouble(currency)
+                            views.setTextViewText(R.id.widget_price, formatCompactPrice(price, currency))
                         } else {
-
                             views.setTextViewText(R.id.widget_price, "N/A")
-
                         }
 
                         val cachedIcon = File(context.cacheDir, "icon_$id.png")
@@ -314,52 +310,40 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
         }
 
-        private fun formatCompactPrice(price: Double): String {
-
-            val nf = NumberFormat.getCurrencyInstance(Locale.GERMANY)
-
-            return when {
-
-                price >= 10000 -> {
-
-                    nf.maximumFractionDigits = 0
-
-                    nf.format(price)
-
-                }
-
-                price >= 100 -> {
-
-                    nf.maximumFractionDigits = 1
-
-                    nf.format(price)
-
-                }
-
-                price >= 1 -> {
-
-                    nf.minimumFractionDigits = 2
-
-                    nf.maximumFractionDigits = 2
-
-                    nf.format(price)
-
-                }
-
-                price >= 0.001 -> {
-
-                    nf.minimumFractionDigits = 3
-
-                    nf.maximumFractionDigits = 4
-
-                    nf.format(price)
-
-                }
-
-                else -> String.format(Locale.GERMANY, "%.6f €", price)
-
+        private fun formatCompactPrice(price: Double, currencyCode: String): String {
+            val symbol = when (currencyCode.lowercase()) {
+                "eur" -> "€"
+                "usd" -> "$"
+                "gbp" -> "£"
+                "chf" -> "CHF"
+                "jpy" -> "¥"
+                "btc" -> "₿"
+                "eth" -> "Ξ"
+                else -> currencyCode.uppercase()
             }
-
+            val nf = NumberFormat.getNumberInstance(Locale.GERMANY)
+            val numberStr = when {
+                price >= 10000 -> {
+                    nf.maximumFractionDigits = 0
+                    nf.format(price)
+                }
+                price >= 100 -> {
+                    nf.maximumFractionDigits = 1
+                    nf.format(price)
+                }
+                price >= 1 -> {
+                    nf.minimumFractionDigits = 2
+                    nf.maximumFractionDigits = 2
+                    nf.format(price)
+                }
+                price >= 0.001 -> {
+                    nf.minimumFractionDigits = 3
+                    nf.maximumFractionDigits = 4
+                    nf.format(price)
+                }
+                else -> String.format(Locale.GERMANY, "%.6f", price)
+            }
+            return "$numberStr $symbol"
         }
 
     }

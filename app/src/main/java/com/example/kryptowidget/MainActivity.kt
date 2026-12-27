@@ -12,6 +12,8 @@ import android.os.Bundle
 
 import android.widget.*
 
+import android.view.View
+
 import androidx.appcompat.app.AppCompatActivity
 
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,31 @@ class MainActivity : AppCompatActivity() {
         val searchButton = findViewById<Button>(R.id.search_button)
 
         val resultsList = findViewById<ListView>(R.id.results_list)
+
+        val currencySpinner = findViewById<Spinner>(R.id.currency_spinner)
+        val currencies = listOf("eur", "usd", "chf", "gbp", "jpy", "cad", "aud", "pln", "sek", "nok", "try", "btc", "eth")
+        val currencyLabels = currencies.map { it.uppercase() }
+
+        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, currencyLabels)
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        currencySpinner.adapter = spinnerAdapter
+
+        val savedCurrency = prefs.getString("selected_currency", "eur") ?: "eur"
+        val startIndex = currencies.indexOf(savedCurrency).coerceAtLeast(0)
+        currencySpinner.setSelection(startIndex, false)
+
+        currencySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val chosen = currencies[position]
+                if (prefs.getString("selected_currency", "eur") != chosen) {
+                    prefs.edit().putString("selected_currency", chosen).apply()
+                    val manager = AppWidgetManager.getInstance(this@MainActivity)
+                    val ids = manager.getAppWidgetIds(android.content.ComponentName(this@MainActivity, KryptoWidgetProvider::class.java))
+                    KryptoWidgetProvider.updateAllWidgets(this@MainActivity, manager, ids)
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
 
         val savedName = prefs.getString("coin_name_$appWidgetId", "")
 
