@@ -42,14 +42,28 @@ import java.util.Locale
 
 class KryptoWidgetProvider : AppWidgetProvider() {
 
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+
+        updateAllWidgets(context, appWidgetManager, appWidgetIds)
+
+    }
+
     override fun onAppWidgetOptionsChanged(
+
         context: Context,
+
         appWidgetManager: AppWidgetManager,
+
         appWidgetId: Int,
+
         newOptions: android.os.Bundle?
+
     ) {
+
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+
         updateAllWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
+
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -92,7 +106,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
     companion object {
 
-        // Hier wieder deine URL eintragen (egal ob mit oder ohne /simple/price am Ende)
+        // Hier wieder deine CoinGecko-URL eintragen:
 
         private const val COINGECKOAPIURL = "https://api.coingecko.com/api/v3/simple/price"
 
@@ -113,9 +127,12 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
 
                 val options = appWidgetManager.getAppWidgetOptions(id)
-                        val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 60)
-                        val dynamicTextSizeSp = (minWidthDp * 0.20f).coerceIn(11f, 32f)
-                        views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
+
+                val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 60)
+
+                val dynamicTextSizeSp = (minWidthDp * 0.20f).coerceIn(11f, 32f)
+
+                views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
 
                 val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
 
@@ -147,75 +164,161 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
             }
 
-            // Sammelt alle ausgewählten Coins für eine einzige API-Anfrage
-
             val currency = prefs.getString("selected_currency", "eur") ?: "eur"
+
             val uniqueIds = widgetCoinMap.values.distinct().joinToString(",")
 
+            val lastFetchTime = prefs.getLong("last_fetch_time", 0L)
+
+            val lastCurrency = prefs.getString("last_fetch_currency", "") ?: ""
+
+            val cachedJsonStr = prefs.getString("cached_prices_json", "") ?: ""
+
+            val now = System.currentTimeMillis()
+
+            val useCacheOnly = (now - lastFetchTime < 30_000L) && (currency == lastCurrency) && cachedJsonStr.isNotEmpty()
+
             CoroutineScope(Dispatchers.IO).launch {
+
                 try {
-                    val encodedIds = URLEncoder.encode(uniqueIds, "UTF-8")
-                    val baseUrl = COINGECKOAPIURL.substringBefore("/simple").trimEnd('/')
-                    val apiUrl = "$baseUrl/simple/price?ids=$encodedIds&vs_currencies=$currency"
-                    val jsonStr = fetchJsonFromUrl(apiUrl)
+
+                    val jsonStr = if (useCacheOnly) {
+
+                        cachedJsonStr
+
+                    } else {
+
+                        val encodedIds = URLEncoder.encode(uniqueIds, "UTF-8")
+
+                        val baseUrl = COINGECKOAPIURL.substringBefore("/simple").trimEnd('/')
+
+                        val apiUrl = "$baseUrl/simple/price?ids=$encodedIds&vs_currencies=$currency"
+
+                        val freshJson = fetchJsonFromUrl(apiUrl)
+
+                        prefs.edit()
+
+                            .putString("cached_prices_json", freshJson)
+
+                            .putLong("last_fetch_time", System.currentTimeMillis())
+
+                            .putString("last_fetch_currency", currency)
+
+                            .apply()
+
+                        freshJson
+
+                    }
+
                     val rootJson = JSONObject(jsonStr)
 
                     for ((id, coinId) in widgetCoinMap) {
+
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
 
                         val options = appWidgetManager.getAppWidgetOptions(id)
+
                         val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 60)
+
                         val dynamicTextSizeSp = (minWidthDp * 0.20f).coerceIn(11f, 32f)
+
                         views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
 
                         val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
+
                             action = "ACTION_REFRESH_WIDGET"
+
                         }
+
                         val pendingIntent = PendingIntent.getBroadcast(
+
                             context, id, refreshIntent,
+
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
                         )
+
                         views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
                         if (rootJson.has(coinId) && rootJson.getJSONObject(coinId).has(currency)) {
+
                             val price = rootJson.getJSONObject(coinId).getDouble(currency)
+
                             views.setTextViewText(R.id.widget_price, formatCompactPrice(price, currency))
+
                         } else {
+
                             views.setTextViewText(R.id.widget_price, "N/A")
+
                         }
 
                         val cachedIcon = File(context.cacheDir, "icon_$id.png")
+
                         if (cachedIcon.exists()) {
+
                             val bmp = BitmapFactory.decodeFile(cachedIcon.absolutePath)
+
                             if (bmp != null) views.setImageViewBitmap(R.id.widget_coin_icon, bmp)
+
                         } else {
+
                             val imageUrl = prefs.getString("coin_image_$id", "") ?: ""
+
                             if (imageUrl.isNotEmpty()) {
+
                                 val rawBitmap = downloadBitmap(imageUrl)
+
                                 if (rawBitmap != null) {
+
                                     val circleBmp = getCircularBitmap(rawBitmap)
+
                                     FileOutputStream(cachedIcon).use { out ->
+
                                         circleBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+
                                     }
+
                                     views.setImageViewBitmap(R.id.widget_coin_icon, circleBmp)
+
                                 }
+
                             }
+
                         }
 
                         appWidgetManager.updateAppWidget(id, views)
+
                     }
+
                 } catch (e: Exception) {
-                    for (id in appWidgetIds) {
+
+                    val fallbackJson = if (cachedJsonStr.isNotEmpty()) JSONObject(cachedJsonStr) else null
+
+                    for ((id, coinId) in widgetCoinMap) {
+
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                        val msg = e.message ?: "Err"
-                        views.setTextViewText(R.id.widget_price, msg.take(12))
+
+                        if (fallbackJson != null && fallbackJson.has(coinId) && fallbackJson.getJSONObject(coinId).has(currency)) {
+
+                            val oldPrice = fallbackJson.getJSONObject(coinId).getDouble(currency)
+
+                            views.setTextViewText(R.id.widget_price, formatCompactPrice(oldPrice, currency))
+
+                        } else {
+
+                            views.setTextViewText(R.id.widget_price, "Warte...")
+
+                        }
+
                         appWidgetManager.updateAppWidget(id, views)
+
                     }
+
                 }
+
             }
+
         }
-
-
 
         private fun fetchJsonFromUrl(urlString: String): String {
 
@@ -290,39 +393,73 @@ class KryptoWidgetProvider : AppWidgetProvider() {
         }
 
         private fun formatCompactPrice(price: Double, currencyCode: String): String {
+
             val symbol = when (currencyCode.lowercase()) {
+
                 "eur" -> "€"
+
                 "usd" -> "$"
+
                 "gbp" -> "£"
+
                 "chf" -> "CHF"
+
                 "jpy" -> "¥"
+
                 "btc" -> "₿"
+
                 "eth" -> "Ξ"
+
                 else -> currencyCode.uppercase()
+
             }
+
             val nf = NumberFormat.getNumberInstance(Locale.GERMANY)
+
             val numberStr = when {
+
                 price >= 10000 -> {
+
                     nf.maximumFractionDigits = 0
+
                     nf.format(price)
+
                 }
+
                 price >= 100 -> {
+
                     nf.maximumFractionDigits = 1
+
                     nf.format(price)
+
                 }
+
                 price >= 1 -> {
+
                     nf.minimumFractionDigits = 2
+
                     nf.maximumFractionDigits = 2
+
                     nf.format(price)
+
                 }
+
                 price >= 0.001 -> {
+
                     nf.minimumFractionDigits = 3
+
                     nf.maximumFractionDigits = 4
+
                     nf.format(price)
+
                 }
+
                 else -> String.format(Locale.GERMANY, "%.6f", price)
+
             }
+
             return "$numberStr $symbol"
+
         }
 
     }
