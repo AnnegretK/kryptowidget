@@ -182,22 +182,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             id: Int,
             views: RemoteViews
         ) {
-            val options = appWidgetManager.getAppWidgetOptions(id)
-            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 40)
-            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40)
-
-            val circleDiameterDp = minOf(minWidthDp, minHeightDp).coerceAtLeast(32)
-            val padHorizontalDp = ((minWidthDp - circleDiameterDp) / 2).coerceAtLeast(0)
-            val padVerticalDp = ((minHeightDp - circleDiameterDp) / 2).coerceAtLeast(0)
-
-            val density = context.resources.displayMetrics.density
-            views.setViewPadding(
-                R.id.widget_content,
-                (padHorizontalDp * density).toInt(),
-                (padVerticalDp * density).toInt(),
-                (padHorizontalDp * density).toInt(),
-                (padVerticalDp * density).toInt()
-            )
+            // Leer lassen: Kein Padding auf das Icon, Schriftgröße regelt widget_layout.xml automatisch
         }
 
         private fun fetchJsonFromUrl(urlString: String): String {
