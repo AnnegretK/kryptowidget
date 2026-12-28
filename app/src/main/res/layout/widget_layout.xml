@@ -16,18 +16,23 @@
 
     <TextView
         android:id="@+id/widget_price"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:layout_gravity="center"
         android:gravity="center"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
         android:maxLines="1"
-        android:textSize="12sp"
-        android:textColor="#FFFFFF"
+        android:textColor="#000000"
         android:textStyle="bold"
-        android:shadowColor="#CC000000"
+        android:shadowColor="#E6FFFFFF"
         android:shadowDx="0"
-        android:shadowDy="1"
+        android:shadowDy="0"
         android:shadowRadius="4"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="6sp"
+        android:autoSizeMaxTextSize="32sp"
+        android:autoSizeStepGranularity="1sp"
         android:text="---" />
 
 </FrameLayout>
