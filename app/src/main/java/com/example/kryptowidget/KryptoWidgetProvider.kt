@@ -60,7 +60,6 @@ class KryptoWidgetProvider : AppWidgetProvider() {
 
     companion object {
 
-        // Hier wieder deine CoinGecko-URL eintragen:
         private const val COINGECKOAPIURL = "https://api.coingecko.com/api/v3/simple/price"
 
         fun updateAllWidgets(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -74,7 +73,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                 widgetCoinMap[id] = coinId
 
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                applyDynamicTextSize(appWidgetManager, id, views)
+                applyDynamicSizes(appWidgetManager, id, views)
 
                 val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
                     action = "ACTION_REFRESH_WIDGET"
@@ -122,7 +121,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                     val rootJson = JSONObject(jsonStr)
                     for ((id, coinId) in widgetCoinMap) {
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                        applyDynamicTextSize(appWidgetManager, id, views)
+                        applyDynamicSizes(appWidgetManager, id, views)
 
                         val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
                             action = "ACTION_REFRESH_WIDGET"
@@ -164,7 +163,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                     val fallbackJson = if (cachedJsonStr.isNotEmpty()) JSONObject(cachedJsonStr) else null
                     for ((id, coinId) in widgetCoinMap) {
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                        applyDynamicTextSize(appWidgetManager, id, views)
+                        applyDynamicSizes(appWidgetManager, id, views)
 
                         if (fallbackJson != null && fallbackJson.has(coinId) && fallbackJson.getJSONObject(coinId).has(currency)) {
                             val oldPrice = fallbackJson.getJSONObject(coinId).getDouble(currency)
@@ -179,7 +178,6 @@ class KryptoWidgetProvider : AppWidgetProvider() {
         }
 
         private fun applyDynamicSizes(
-            context: Context,
             appWidgetManager: AppWidgetManager,
             id: Int,
             views: RemoteViews
@@ -189,8 +187,6 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40)
 
             val smallestDimDp = minOf(minWidthDp, minHeightDp).coerceAtLeast(32)
-
-            // Schriftgröße proportional zur kleineren Widget-Seite berechnen
             val dynamicTextSizeSp = (smallestDimDp * 0.20f).coerceIn(7f, 28f)
             views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
         }
@@ -227,12 +223,15 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(output)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val rect = Rect(0, 0, size, size)
+
+            val inset = (size * 0.07f).toInt()
+            val srcRect = Rect(inset, inset, size - inset, size - inset)
+            val dstRect = Rect(0, 0, size, size)
 
             canvas.drawARGB(0, 0, 0, 0)
             canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
             paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            canvas.drawBitmap(bitmap, rect, rect, paint)
+            canvas.drawBitmap(bitmap, srcRect, dstRect, paint)
             return output
         }
 
