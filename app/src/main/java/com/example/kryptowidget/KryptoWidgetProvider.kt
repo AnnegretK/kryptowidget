@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.*
-import android.util.TypedValue
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +72,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                 widgetCoinMap[id] = coinId
 
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                applyDynamicSizes(appWidgetManager, id, views)
+                applyDynamicSizes(context, appWidgetManager, id, views)
 
                 val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
                     action = "ACTION_REFRESH_WIDGET"
@@ -121,7 +120,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                     val rootJson = JSONObject(jsonStr)
                     for ((id, coinId) in widgetCoinMap) {
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                        applyDynamicSizes(appWidgetManager, id, views)
+                        applyDynamicSizes(context, appWidgetManager, id, views)
 
                         val refreshIntent = Intent(context, KryptoWidgetProvider::class.java).apply {
                             action = "ACTION_REFRESH_WIDGET"
@@ -163,7 +162,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
                     val fallbackJson = if (cachedJsonStr.isNotEmpty()) JSONObject(cachedJsonStr) else null
                     for ((id, coinId) in widgetCoinMap) {
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                        applyDynamicSizes(appWidgetManager, id, views)
+                        applyDynamicSizes(context, appWidgetManager, id, views)
 
                         if (fallbackJson != null && fallbackJson.has(coinId) && fallbackJson.getJSONObject(coinId).has(currency)) {
                             val oldPrice = fallbackJson.getJSONObject(coinId).getDouble(currency)
@@ -178,11 +177,27 @@ class KryptoWidgetProvider : AppWidgetProvider() {
         }
 
         private fun applyDynamicSizes(
+            context: Context,
             appWidgetManager: AppWidgetManager,
             id: Int,
             views: RemoteViews
         ) {
-            // Schriftgröße wird jetzt automatisch über autoSizeTextType in widget_layout.xml an die Breite angepasst
+            val options = appWidgetManager.getAppWidgetOptions(id)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 40)
+            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40)
+
+            val circleDiameterDp = minOf(minWidthDp, minHeightDp).coerceAtLeast(32)
+            val padHorizontalDp = ((minWidthDp - circleDiameterDp) / 2).coerceAtLeast(0)
+            val padVerticalDp = ((minHeightDp - circleDiameterDp) / 2).coerceAtLeast(0)
+
+            val density = context.resources.displayMetrics.density
+            views.setViewPadding(
+                R.id.widget_content,
+                (padHorizontalDp * density).toInt(),
+                (padVerticalDp * density).toInt(),
+                (padHorizontalDp * density).toInt(),
+                (padVerticalDp * density).toInt()
+            )
         }
 
         private fun fetchJsonFromUrl(urlString: String): String {
