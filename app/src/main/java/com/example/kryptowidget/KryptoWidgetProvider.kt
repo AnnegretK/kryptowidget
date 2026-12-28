@@ -182,13 +182,7 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             id: Int,
             views: RemoteViews
         ) {
-            val options = appWidgetManager.getAppWidgetOptions(id)
-            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 40)
-            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40)
-
-            val smallestDimDp = minOf(minWidthDp, minHeightDp).coerceAtLeast(32)
-            val dynamicTextSizeSp = (smallestDimDp * 0.20f).coerceIn(7f, 28f)
-            views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
+            // Schriftgröße wird jetzt automatisch über autoSizeTextType in widget_layout.xml an die Breite angepasst
         }
 
         private fun fetchJsonFromUrl(urlString: String): String {
