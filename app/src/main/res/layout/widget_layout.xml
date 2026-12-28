@@ -1,38 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://android.com"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="12dp">
+    android:padding="2dp">
 
-    <!-- Das runde Coin-Logo füllt das Widget aus -->
-    <ImageView
-        android:id="@+id/widget_coin_icon"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_centerInParent="true"
-        android:scaleType="fitCenter"
-        android:contentDescription="Coin Logo" />
+    <!-- Graue Box umschließt eng das Coin-Symbol -->
+    <FrameLayout
+        android:id="@+id/widget_gray_box"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_gray_bg"
+        android:padding="4dp">
 
-    <!-- Preis direkt mittig auf dem Logo mit starkem Schatten für Lesbarkeit -->
-    <TextView
-        android:id="@+id/widget_price"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_centerInParent="true"
-        android:background="@android:color/transparent"
-        android:gravity="center"
-        android:padding="6dp"
-        android:text="..."
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:maxLines="1"
-        android:shadowColor="#000000"
-        android:shadowDx="2"
-        android:shadowDy="2"
-        android:shadowRadius="6" />
+        <ImageView
+            android:id="@+id/widget_coin_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:alpha="0.35"
+            android:contentDescription="Coin Icon" />
 
+        <TextView
+            android:id="@+id/widget_price"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:text="---" />
 
-</RelativeLayout>
+    </FrameLayout>
+</FrameLayout>
 
