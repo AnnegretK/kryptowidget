@@ -3,38 +3,32 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="2dp">
+    android:padding="0dp">
 
-    <!-- Graue Box umschließt eng das Coin-Symbol -->
-    <FrameLayout
-        android:id="@+id/widget_gray_box"
+    <ImageView
+        android:id="@+id/widget_coin_icon"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:scaleType="fitCenter"
+        android:src="@mipmap/ic_launcher_round"
+        android:contentDescription="Coin Icon" />
+
+    <TextView
+        android:id="@+id/widget_price"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/widget_gray_bg"
-        android:padding="4dp">
+        android:gravity="center"
+        android:maxLines="1"
+        android:textSize="12sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:shadowColor="#CC000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:text="---" />
 
-        <ImageView
-            android:id="@+id/widget_coin_icon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:adjustViewBounds="true"
-            android:scaleType="fitCenter"
-            android:alpha="0.35"
-            android:contentDescription="Coin Icon" />
-
-        <TextView
-            android:id="@+id/widget_price"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:maxLines="1"
-            android:textColor="#000000"
-            android:textStyle="bold"
-            android:text="---" />
-
-    </FrameLayout>
 </FrameLayout>
 

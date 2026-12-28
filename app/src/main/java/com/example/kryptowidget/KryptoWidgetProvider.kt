@@ -178,13 +178,20 @@ class KryptoWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun applyDynamicTextSize(appWidgetManager: AppWidgetManager, id: Int, views: RemoteViews) {
+        private fun applyDynamicSizes(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            id: Int,
+            views: RemoteViews
+        ) {
             val options = appWidgetManager.getAppWidgetOptions(id)
             val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 40)
             val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40)
 
-            val smallestDim = minOf(minWidthDp, minHeightDp)
-            val dynamicTextSizeSp = (smallestDim * 0.18f).coerceIn(7f, 28f)
+            val smallestDimDp = minOf(minWidthDp, minHeightDp).coerceAtLeast(32)
+
+            // Schriftgröße proportional zur kleineren Widget-Seite berechnen
+            val dynamicTextSizeSp = (smallestDimDp * 0.20f).coerceIn(7f, 28f)
             views.setTextViewTextSize(R.id.widget_price, TypedValue.COMPLEX_UNIT_SP, dynamicTextSizeSp)
         }
 
