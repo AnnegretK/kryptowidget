@@ -1,4 +1,14 @@
 # kryptowidget
+## Datenschutz & Drittanbieter
+
+Diese Anwendung speichert selbst keine personenbezogenen Nutzerdaten. 
+
+Um aktuelle Kryptowährungskurse anzuzeigen, stellt das Widget beim Aktualisieren eine Verbindung zur öffentlichen Schnittstelle der **CoinGecko API** her. Durch diesen technischen Abruf wird deine IP-Adresse an die Server des Anbieters übermittelt.
+
+Weitere Informationen zur Datenverarbeitung durch den Anbieter findest du direkt in der offiziellen [Datenschutzerklärung von CoinGecko](https://coingecko.com).
+
+- - - 
+
 Haftungsausschluss (Disclaimer)
 
 Diese Software wird ohne Mängelgewähr („as is“) und ohne jegliche ausdrückliche oder stillschweigende Garantie bereitgestellt.
