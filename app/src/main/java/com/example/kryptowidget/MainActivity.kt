@@ -68,6 +68,22 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
 
+        val privacyLink = findViewById<TextView>(R.id.privacyLink)
+
+privacyLink.setOnClickListener {
+
+    val intent = Intent(
+
+        Intent.ACTION_VIEW,
+
+        Uri.parse("https://annegretk.github.io/kryptowidget/")
+
+    )
+
+    startActivity(intent)
+
+}
+
         setResult(Activity.RESULT_CANCELED)
 
         appWidgetId = intent?.extras?.getInt(
