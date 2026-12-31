@@ -75,5 +75,14 @@
         android:layout_weight="1"
         android:divider="#334155"
         android:dividerHeight="1dp" />
+
+    <TextView
+    android:id="@+id/privacyLink"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Kurse via CoinGecko API | Datenschutzhinweis"
+    android:textSize="12sp"
+    android:padding="16dp" />
+
 </LinearLayout>
 
